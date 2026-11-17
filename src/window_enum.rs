@@ -3,8 +3,11 @@ use windows::Win32::System::Threading::{GetThreadTimes, OpenProcess, QueryFullPr
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, GetClassNameW, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId,
 };
+use windows::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemProcessInformation};
+
 use windows::core::{BOOL, PWSTR};
 use windows::Win32::System::Diagnostics::ToolHelp::{Thread32First, Thread32Next, THREADENTRY32, CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD};
+use crate::thread_enum::get_main_thread_id;
 
 #[derive(Debug)]
 pub struct GUIWindow {
@@ -27,49 +30,6 @@ fn get_window_text(hwnd: HWND) -> Option<String> {
     let copied = unsafe { GetWindowTextW(hwnd, &mut buffer) };
 
     (copied > 0).then(|| String::from_utf16_lossy(&buffer[..copied as usize]))
-}
-
-pub fn get_main_thread_id(pid: u32) -> Option<u32> {
-    unsafe {
-        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0).ok()?;
-        let mut entry = THREADENTRY32 {
-            dwSize: size_of::<THREADENTRY32>() as u32,
-            ..Default::default()
-        };
-
-        let mut first: Option<u32> = None;          // fallback if times can't be read
-        let mut best: Option<(u64, u32)> = None;    // (creation time, thread id)
-
-        if Thread32First(snapshot, &mut entry).is_ok() {
-            loop {
-                if entry.th32OwnerProcessID == pid {
-                    let tid = entry.th32ThreadID;
-                    first.get_or_insert(tid);
-                    if let Some(time) = thread_creation_time(tid) {
-                        if best.map_or(true, |(t, _)| time < t) {
-                            best = Some((time, tid));
-                        }
-                    }
-                }
-                if Thread32Next(snapshot, &mut entry).is_err() {
-                    break;
-                }
-            }
-        }
-
-        let _ = CloseHandle(snapshot);
-        best.map(|(_, tid)| tid).or(first)
-    }
-}
-
-unsafe fn thread_creation_time(tid: u32) -> Option<u64> {
-    let handle = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, false, tid).ok()?;
-    let mut creation = FILETIME::default();
-    let (mut exit, mut kernel, mut user) = (FILETIME::default(), FILETIME::default(), FILETIME::default());
-    let result = GetThreadTimes(handle, &mut creation, &mut exit, &mut kernel, &mut user);
-    let _ = CloseHandle(handle);
-    result.ok()?;
-    Some(((creation.dwHighDateTime as u64) << 32) | creation.dwLowDateTime as u64)
 }
 
 fn get_process_name_and_pid(hwnd: HWND) -> (String, u32) {
@@ -136,7 +96,10 @@ fn inspect_and_modify_control(hwnd: HWND, top_level_parent: HWND, windows: &mut 
     }
 
     let (process_name, pid) = get_process_name_and_pid(top_level_parent);
-    let main_thread_id = get_main_thread_id(pid).unwrap();
+    let Some(main_thread) = get_main_thread_id(pid) else {
+        eprintln!("[-] Could not find main thread for PID {pid}");
+        return;
+    };
 
     let parent_title =
         get_window_text(top_level_parent).unwrap_or_else(|| "Untitled Window".to_string());
@@ -147,7 +110,7 @@ fn inspect_and_modify_control(hwnd: HWND, top_level_parent: HWND, windows: &mut 
         process_name: process_name,
         window_title: parent_title,
         process_id: pid,
-        main_thread_id: main_thread_id,
+        main_thread_id: main_thread,
         control_text: control_text,
         hwnd: hwnd.0 as usize,
     })
