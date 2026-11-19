@@ -1,8 +1,11 @@
 use widestring::U16CString;
-use windows::Win32::System::Threading::{CreateProcessW, WaitForSingleObject, CREATE_NO_WINDOW, PROCESS_INFORMATION, STARTF_USESHOWWINDOW, STARTUPINFOW, TerminateProcess, GetExitCodeProcess};
+use windows::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0, WAIT_TIMEOUT};
+use windows::Win32::System::Threading::{
+    CREATE_NO_WINDOW, CreateProcessW, GetExitCodeProcess, PROCESS_INFORMATION,
+    STARTF_USESHOWWINDOW, STARTUPINFOW, TerminateProcess, WaitForSingleObject,
+};
 use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
 use windows::core::{HSTRING, PWSTR};
-use windows::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0, WAIT_TIMEOUT};
 
 pub fn change_thread_rip(
     cdb_path: U16CString,
@@ -47,10 +50,12 @@ pub fn change_thread_rip(
         let wait_result = WaitForSingleObject(process_info.hProcess, timeout);
         if wait_result == WAIT_TIMEOUT {
             println!("[!] cdb.exe timeout reached");
-            TerminateProcess(process_info.hProcess, 1).expect("!!!!! Can't terminate process !!!!!");
+            TerminateProcess(process_info.hProcess, 1)
+                .expect("!!!!! Can't terminate process !!!!!");
         }
         let mut exit_code: u32 = 0;
-        GetExitCodeProcess(process_info.hProcess, &mut exit_code).expect("!!!!! Can't get exit code !!!!!");
+        GetExitCodeProcess(process_info.hProcess, &mut exit_code)
+            .expect("!!!!! Can't get exit code !!!!!");
 
         CloseHandle(process_info.hProcess).expect("CloseHandle failed!");
         CloseHandle(process_info.hThread).expect("CloseHandle failed!");

@@ -1,3 +1,5 @@
+use crate::cdb::change_thread_rip;
+use crate::thread_enum::get_main_thread_id;
 use std::ffi::c_void;
 use std::mem;
 use widestring::U16CString;
@@ -12,8 +14,6 @@ use windows::Win32::System::SystemInformation::{GetNativeSystemInfo, SYSTEM_INFO
 use windows::Win32::System::Threading::{
     OpenProcess, PROCESS_QUERY_INFORMATION, PROCESS_VM_OPERATION, PROCESS_VM_READ, Sleep,
 };
-use crate::cdb::change_thread_rip;
-use crate::thread_enum::get_main_thread_id;
 
 const CHUNK_SIZE: usize = 1024 * 1024;
 

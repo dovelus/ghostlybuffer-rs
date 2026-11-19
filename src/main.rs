@@ -1,20 +1,21 @@
+mod cdb;
 pub mod inject;
 pub mod message;
-pub mod window_enum;
-mod cdb;
+pub mod spawn;
 pub mod thread_enum;
+pub mod window_enum;
 
+use crate::inject::execute_shellcode;
+use crate::message::send_message;
+use crate::window_enum::{GUIWindow, enum_top_level_windows_proc};
 use std::ffi::c_void;
 use std::fs::File;
 use std::io::Read;
 use widestring::U16CString;
-use crate::message::send_message;
-use crate::window_enum::{GUIWindow, enum_top_level_windows_proc};
-use crate::inject::execute_shellcode;
 
-use std::path::PathBuf;
 use clap::{Args, Parser, Subcommand};
-use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use std::path::PathBuf;
+use windows::Win32::Foundation::{HWND, LPARAM};
 use windows::Win32::UI::WindowsAndMessaging::EnumWindows;
 
 const RAW_DATA: [u8; 8] = [0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC];
@@ -59,8 +60,6 @@ struct Target {
     /// Image name (e.g. notepad.exe)
     #[arg(short = 'i', long = "image")]
     image_name: Option<String>,
-
-
 }
 
 #[derive(Debug, PartialEq)]
@@ -107,7 +106,10 @@ unsafe fn get_targets() -> Vec<GUIWindow> {
 
 fn list_targets(window_list: &[GUIWindow]) {
     for window in window_list {
-        println!("Process: {} (PID: {})", window.process_name, window.process_id);
+        println!(
+            "Process: {} (PID: {})",
+            window.process_name, window.process_id
+        );
         println!("WINDOW TITLE: {}", window.window_title);
         println!("-> HWND: {:#08X}", window.hwnd);
         println!("--------------------------------------------------");
@@ -148,9 +150,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     match cli.command {
         Command::List => list_targets(&windows),
-        Command::Run(args) => {
-            run(windows, args.target.into(), &args.shellcode, args.cdb_path)?
-        }
+        Command::Run(args) => run(windows, args.target.into(), &args.shellcode, args.cdb_path)?,
     }
 
     Ok(())
@@ -162,7 +162,6 @@ fn run(
     shellcode: &std::path::Path,
     cdb_path: PathBuf,
 ) -> Result<(), Box<dyn std::error::Error>> {
-
     let window: &GUIWindow = match &target {
         TargetSel::Pid(pid) => {
             let Some(window) = lookup_process(&window_list, FindBy::ProcessId(*pid)) else {
@@ -172,7 +171,8 @@ fn run(
             window
         }
         TargetSel::Image(name) => {
-            let Some(window) = lookup_process(&window_list, FindBy::ImageName(&name.clone())) else {
+            let Some(window) = lookup_process(&window_list, FindBy::ImageName(&name.clone()))
+            else {
                 return Err(format!("no process named {name}").into());
             };
             println!("[DEBUG] Found {name} with PID {}", window.process_id);

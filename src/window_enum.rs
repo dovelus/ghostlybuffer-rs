@@ -1,13 +1,18 @@
+use windows::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemProcessInformation};
 use windows::Win32::Foundation::{CloseHandle, FILETIME, HWND, LPARAM, MAX_PATH};
-use windows::Win32::System::Threading::{GetThreadTimes, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, OpenThread, THREAD_QUERY_LIMITED_INFORMATION};
+use windows::Win32::System::Threading::{
+    GetThreadTimes, OpenProcess, OpenThread, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    QueryFullProcessImageNameW, THREAD_QUERY_LIMITED_INFORMATION,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, GetClassNameW, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId,
 };
-use windows::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemProcessInformation};
 
-use windows::core::{BOOL, PWSTR};
-use windows::Win32::System::Diagnostics::ToolHelp::{Thread32First, Thread32Next, THREADENTRY32, CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD};
 use crate::thread_enum::get_main_thread_id;
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
+};
+use windows::core::{BOOL, PWSTR};
 
 #[derive(Debug)]
 pub struct GUIWindow {
