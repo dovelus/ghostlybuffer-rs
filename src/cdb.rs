@@ -1,5 +1,9 @@
-use std::path::PathBuf;
 use widestring::U16CString;
+use windows::Win32::System::Threading::{CreateProcessW, WaitForSingleObject, CREATE_NO_WINDOW, PROCESS_INFORMATION, STARTF_USESHOWWINDOW, STARTUPINFOW, TerminateProcess, GetExitCodeProcess};
+use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
+use windows::core::{HSTRING, PWSTR};
+use windows::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0, WAIT_TIMEOUT};
+
 pub fn change_thread_rip(
     cdb_path: U16CString,
     process_id: u32,
@@ -7,10 +11,52 @@ pub fn change_thread_rip(
     new_rip: usize,
     timeout: u32,
 ) -> bool {
-
-    //TODO: Create CDB execution for RIP change
     let body = format!("~~[{:x}]s; r rip=0x{:X}; qd", main_thread_id, new_rip);
-    let cmd_line = format!("\"{}\" -p {} -c \"{}\"", cdb_path.display(), process_id, body);
-    println!("{}", cmd_line);
-    true
+    let cmd_line = format!(
+        "\"{}\" -p {} -c \"{}\"",
+        cdb_path.display(),
+        process_id,
+        body
+    );
+    println!("[+] CMD LINE: {}", cmd_line);
+
+    let mut startup_info = STARTUPINFOW::default();
+    startup_info.cb = std::mem::size_of::<STARTUPINFOW>() as u32;
+    startup_info.dwFlags = STARTF_USESHOWWINDOW;
+    startup_info.wShowWindow = SW_HIDE.0 as u16;
+    let mut process_info = PROCESS_INFORMATION::default();
+
+    let cmd_line_buff = HSTRING::from(cmd_line);
+
+    unsafe {
+        let result = CreateProcessW(
+            None,
+            Some(PWSTR(cmd_line_buff.as_ptr() as *mut u16)),
+            None,
+            None,
+            false,
+            CREATE_NO_WINDOW,
+            None,
+            None,
+            &startup_info,
+            &mut process_info,
+        );
+        if result.is_err() {
+            return false;
+        }
+        let wait_result = WaitForSingleObject(process_info.hProcess, timeout);
+        if wait_result == WAIT_TIMEOUT {
+            println!("[!] cdb.exe timeout reached");
+            TerminateProcess(process_info.hProcess, 1).expect("!!!!! Can't terminate process !!!!!");
+        }
+        let mut exit_code: u32 = 0;
+        GetExitCodeProcess(process_info.hProcess, &mut exit_code).expect("!!!!! Can't get exit code !!!!!");
+
+        CloseHandle(process_info.hProcess).expect("CloseHandle failed!");
+        CloseHandle(process_info.hThread).expect("CloseHandle failed!");
+
+        println!("[+] cdb.exe exit code: {}", exit_code);
+
+        wait_result == WAIT_OBJECT_0
+    }
 }

@@ -114,6 +114,34 @@ fn list_targets(window_list: &[GUIWindow]) {
     }
 }
 
+fn dump_hex_data(buffer: &mut &[u8]) {
+    println!();
+    for chunk in buffer.chunks(16) {
+        // Hex column
+        for j in 0..16 {
+            match chunk.get(j) {
+                Some(b) => print!("{:02X} ", b),
+                None => print!("   "),
+            }
+        }
+
+        print!(" ");
+
+        // ASCII column: printable bytes as-is, everything else as '.'
+        for &b in chunk {
+            let c = if (0x20..=0x7E).contains(&b) {
+                b as char
+            } else {
+                '.'
+            };
+            print!("{}", c);
+        }
+
+        println!();
+    }
+    println!();
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
     let windows = unsafe { get_targets() };
@@ -158,6 +186,8 @@ fn run(
 
     let mut shellcode_buff = Vec::<u8>::new();
     File::open(shellcode)?.read_to_end(shellcode_buff.as_mut())?;
+
+    dump_hex_data(&mut shellcode_buff.as_slice());
 
     send_message(HWND(window.hwnd as *mut c_void), &mut shellcode_buff);
 

