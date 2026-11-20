@@ -23,10 +23,26 @@ pub fn change_thread_rip(
     );
     println!("[+] CMD LINE: {}", cmd_line);
 
-    let mut startup_info = STARTUPINFOW::default();
-    startup_info.cb = std::mem::size_of::<STARTUPINFOW>() as u32;
-    startup_info.dwFlags = STARTF_USESHOWWINDOW;
-    startup_info.wShowWindow = SW_HIDE.0 as u16;
+    let startup_info = STARTUPINFOW {
+        cb: size_of::<STARTUPINFOW>() as u32,
+        lpReserved: Default::default(),
+        lpDesktop: Default::default(),
+        lpTitle: Default::default(),
+        dwX: 0,
+        dwY: 0,
+        dwXSize: 0,
+        dwYSize: 0,
+        dwXCountChars: 0,
+        dwYCountChars: 0,
+        dwFillAttribute: 0,
+        dwFlags: STARTF_USESHOWWINDOW,
+        wShowWindow: SW_HIDE.0 as u16,
+        cbReserved2: 0,
+        lpReserved2: Default::default(),
+        hStdInput: Default::default(),
+        hStdOutput: Default::default(),
+        hStdError: Default::default(),
+    };
     let mut process_info = PROCESS_INFORMATION::default();
 
     let cmd_line_buff = HSTRING::from(cmd_line);

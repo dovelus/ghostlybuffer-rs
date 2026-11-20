@@ -1,3 +1,4 @@
+use std::error::Error;
 use std::os::raw::c_void;
 
 use windows::{
@@ -22,7 +23,7 @@ fn to_wide(s: &str) -> Vec<u16> {
 unsafe fn dump_env_block(mut p: *const u16) {
     loop {
         let mut len = 0;
-        while *p.add(len) != 0 {
+        while unsafe {*p.add(len)} != 0 {
             len += 1;
         }
         if len == 0 {
@@ -30,9 +31,9 @@ unsafe fn dump_env_block(mut p: *const u16) {
         }
         eprintln!(
             "{}",
-            String::from_utf16_lossy(std::slice::from_raw_parts(p, len))
+            unsafe {String::from_utf16_lossy(std::slice::from_raw_parts(p, len))}
         );
-        p = p.add(len + 1);
+        p = unsafe {p.add(len + 1)};
     }
 }
 
@@ -41,7 +42,7 @@ unsafe fn append_to_env(block: *const u16, name: &str, value: &str) -> Vec<u16> 
     let mut end = 0;
     loop {
         let start = end;
-        while *block.add(end) != 0 {
+        while unsafe {*block.add(end)} != 0 {
             end += 1;
         }
         if end == start {
@@ -51,30 +52,47 @@ unsafe fn append_to_env(block: *const u16, name: &str, value: &str) -> Vec<u16> 
     }
 
     // Copy existing entries, drop the final terminator
-    let mut env = std::slice::from_raw_parts(block, end).to_vec();
+    let mut env = unsafe { std::slice::from_raw_parts(block, end).to_vec() };
     env.extend(format!("{name}={value}").encode_utf16());
     env.push(0); // terminates the new entry
     env.push(0); // terminates the block
     env
 }
-pub fn start_hidden_process(command_string: &str) -> bool {
+pub fn start_hidden_process(command_string: &str) -> Result<u32, Box<dyn Error>> {
     unsafe {
         let current_env = GetEnvironmentStringsW();
         if current_env.is_null() {
-            return false;
+            return Err("GetEnvironmentStringsW failed".into());
         }
 
         let new_env = append_to_env(current_env.0, "__COMPAT_LAYER", "RunAsInvoker");
-        FreeEnvironmentStringsW(current_env).expect("Failed to Free Envirorment String");
+        FreeEnvironmentStringsW(current_env).expect("Failed to Free Environment String");
         dump_env_block(new_env.as_ptr());
         println!("COMMAND: {}", command_string);
 
-        let mut startup_info: STARTUPINFOW = unsafe { core::mem::zeroed() };
-        let mut process_info: PROCESS_INFORMATION = unsafe { core::mem::zeroed() };
-        startup_info.dwFlags = STARTF_USESHOWWINDOW;
-        startup_info.wShowWindow = SW_HIDE.0 as u16;
+        let startup_info = STARTUPINFOW {
+            cb: Default::default(),
+            lpReserved: Default::default(),
+            lpDesktop: Default::default(),
+            lpTitle: Default::default(),
+            dwX: 0,
+            dwY: 0,
+            dwXSize: 0,
+            dwYSize: 0,
+            dwXCountChars: 0,
+            dwYCountChars: 0,
+            dwFillAttribute: 0,
+            dwFlags: STARTF_USESHOWWINDOW,
+            wShowWindow: SW_HIDE.0 as u16,
+            cbReserved2: 0,
+            lpReserved2: Default::default(),
+            hStdInput: Default::default(),
+            hStdOutput: Default::default(),
+            hStdError: Default::default(),
+        };
+        let mut process_info = PROCESS_INFORMATION::default();
 
-        println!("Lanching hidden process {}", command_string);
+        println!("Launching hidden process {}", command_string);
 
         //let command_string_w = widestring::u16cstr!(command_string);
 
@@ -95,12 +113,12 @@ pub fn start_hidden_process(command_string: &str) -> bool {
 
         if success.is_err() {
             println!("Failed to create hidden process {:?}", GetLastError());
-            return false;
+            return Err("Failed to create hidden process".into());
         }
 
         println!("Successfully create process");
         CloseHandle(process_info.hProcess).expect("Failed to close handle to process");
         CloseHandle(process_info.hThread).expect("Failed to close handle to thread");
+        Ok(process_info.dwProcessId)
     }
-    true
 }

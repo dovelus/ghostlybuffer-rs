@@ -1,5 +1,5 @@
 use std::{ffi::c_void, sync::OnceLock};
-
+use std::mem::transmute;
 use ntapi::{
     ntexapi::{SYSTEM_INFORMATION_CLASS, SYSTEM_PROCESS_INFORMATION, SystemProcessInformation},
     ntkeapi::{Waiting, WrQueue},
@@ -28,7 +28,7 @@ fn get_nt_query_system_information() -> Option<NtQuerySystemInformationType> {
             GetModuleHandleA(s!("ntdll")),
             s!("NtQuerySystemInformation"),
         ) {
-            Some(addr) => Some(std::mem::transmute::<_, NtQuerySystemInformationType>(addr)),
+            Some(addr) => Some(transmute::<_, NtQuerySystemInformationType>(addr)),
             None => {
                 eprintln!("[!] GetProcAddress Failed With Error: {}", GetLastError());
                 None
@@ -43,14 +43,13 @@ pub fn get_main_thread_id(pid: u32) -> Option<u32> {
     let mut buffer = vec![0u8; 1 << 20];
     loop {
         let mut return_length = 0u32;
-        let status = unsafe {
+        let status =
             nt_query_system_information(
                 SystemProcessInformation,
                 buffer.as_mut_ptr() as *mut c_void,
                 buffer.len() as u32,
                 &mut return_length,
-            )
-        };
+            );
 
         if status == STATUS_INFO_LENGTH_MISMATCH {
             buffer.resize(buffer.len() * 2, 0);

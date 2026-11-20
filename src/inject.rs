@@ -1,7 +1,6 @@
 use crate::cdb::change_thread_rip;
 use crate::thread_enum::get_main_thread_id;
 use std::ffi::c_void;
-use std::mem;
 use widestring::U16CString;
 use windows::Win32::Foundation::{CloseHandle, GetLastError, HANDLE};
 use windows::Win32::System::Diagnostics::Debug::ReadProcessMemory;
@@ -61,7 +60,7 @@ pub fn execute_shellcode(process_id: u32, shellcode: &mut Vec<u8>, cdb_path: U16
             process_handle,
             Some(address),
             &mut mem_info,
-            mem::size_of::<MEMORY_BASIC_INFORMATION>(),
+            size_of::<MEMORY_BASIC_INFORMATION>(),
         )
     } != 0
     {
@@ -144,14 +143,14 @@ fn find_pattern_in_remote_process(process_handle: HANDLE, pattern: &mut Vec<u8>)
                 process_handle,
                 Some(address as *const c_void),
                 &mut mem_info,
-                mem::size_of::<MEMORY_BASIC_INFORMATION>(),
+                size_of::<MEMORY_BASIC_INFORMATION>(),
             ) == 0
             {
                 address += sys_info.dwPageSize as usize;
                 continue;
             }
-            let mut region_base = mem_info.BaseAddress as usize;
-            let mut region_end = region_base + mem_info.RegionSize;
+            let region_base = mem_info.BaseAddress as usize;
+            let region_end = region_base + mem_info.RegionSize;
 
             let is_private = mem_info.Type == MEM_PRIVATE;
             let is_committed = mem_info.State == MEM_COMMIT;

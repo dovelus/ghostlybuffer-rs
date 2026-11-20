@@ -1,17 +1,13 @@
-use windows::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemProcessInformation};
-use windows::Win32::Foundation::{CloseHandle, FILETIME, HWND, LPARAM, MAX_PATH};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, MAX_PATH};
 use windows::Win32::System::Threading::{
-    GetThreadTimes, OpenProcess, OpenThread, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-    QueryFullProcessImageNameW, THREAD_QUERY_LIMITED_INFORMATION,
+    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    QueryFullProcessImageNameW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, GetClassNameW, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId,
 };
 
 use crate::thread_enum::get_main_thread_id;
-use windows::Win32::System::Diagnostics::ToolHelp::{
-    CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
-};
 use windows::core::{BOOL, PWSTR};
 
 #[derive(Debug)]
@@ -112,11 +108,11 @@ fn inspect_and_modify_control(hwnd: HWND, top_level_parent: HWND, windows: &mut 
     let control_text = get_window_text(hwnd).unwrap_or_default();
 
     windows.push(GUIWindow {
-        process_name: process_name,
+        process_name,
         window_title: parent_title,
         process_id: pid,
         main_thread_id: main_thread,
-        control_text: control_text,
+        control_text,
         hwnd: hwnd.0 as usize,
     })
 }
