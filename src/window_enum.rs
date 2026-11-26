@@ -7,7 +7,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, GetClassNameW, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId,
 };
 
-use crate::thread_enum::get_main_thread_id;
+use crate::thread_enum::{get_main_thread_id, get_wait_thread_id};
 use windows::core::{BOOL, PWSTR};
 
 #[derive(Debug)]
@@ -97,7 +97,7 @@ fn inspect_and_modify_control(hwnd: HWND, top_level_parent: HWND, windows: &mut 
     }
 
     let (process_name, pid) = get_process_name_and_pid(top_level_parent);
-    let Some(main_thread) = get_main_thread_id(pid) else {
+    let Some(main_thread) = get_wait_thread_id(pid) else {
         eprintln!("[-] Could not find main thread for PID {pid}");
         return;
     };

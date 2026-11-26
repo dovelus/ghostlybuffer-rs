@@ -1,9 +1,7 @@
 use std::{ffi::c_void, sync::OnceLock};
 use std::mem::transmute;
-use ntapi::{
-    ntexapi::{SYSTEM_INFORMATION_CLASS, SYSTEM_PROCESS_INFORMATION, SystemProcessInformation},
-    ntkeapi::{Waiting, WrQueue},
-};
+use ntapi::ntexapi::{SYSTEM_INFORMATION_CLASS, SYSTEM_PROCESS_INFORMATION, SystemProcessInformation};
+use ntapi::ntkeapi::{Waiting, WrQueue};
 use windows_sys::{
     Win32::{
         Foundation::{GetLastError, STATUS_INFO_LENGTH_MISMATCH, STATUS_SUCCESS},
@@ -38,6 +36,74 @@ fn get_nt_query_system_information() -> Option<NtQuerySystemInformationType> {
 }
 
 pub fn get_main_thread_id(pid: u32) -> Option<u32> {
+    let nt_query_system_information: extern "system" fn(u32, *mut c_void, u32, *mut u32) -> i32 = get_nt_query_system_information()?;
+
+    let mut buffer: Vec<u8> = vec![0u8; 1 << 20];
+    loop {
+        let mut return_length: u32 = 0u32;
+        let status: i32 =
+            nt_query_system_information(
+                SystemProcessInformation,
+                buffer.as_mut_ptr() as *mut c_void,
+                buffer.len() as u32,
+                &mut return_length,
+            );
+
+        if status == STATUS_INFO_LENGTH_MISMATCH {
+            buffer.resize(buffer.len() * 2, 0);
+            continue;
+        }
+
+        if status != STATUS_SUCCESS {
+            eprintln!(
+                "[!] NtQuerySystemInformation Failed With Error: 0x{:08X}",
+                status
+            );
+            return None;
+        }
+
+        break;
+    }
+
+    let mut ptr: *const SYSTEM_PROCESS_INFORMATION = buffer.as_ptr() as *const SYSTEM_PROCESS_INFORMATION;
+
+    unsafe {
+        loop {
+            let spi: &SYSTEM_PROCESS_INFORMATION = &*ptr;
+
+            if spi.UniqueProcessId as usize as u32 == pid {
+                // The first thread a process creates is its main thread, so the oldest
+                // one wins. Its wait reason says nothing about that: a GUI thread parked
+                // in GetMessage waits with WrUserRequest, while worker threads that sit
+                // in WrQueue come and go.
+                let mut main_thread: Option<(i64, u32)> = None;
+
+                for i in 0..spi.NumberOfThreads as usize {
+                    let thread: &ntapi::ntexapi::SYSTEM_THREAD_INFORMATION = &*spi.Threads.as_ptr().add(i);
+                    let created: i64 = *thread.CreateTime.QuadPart();
+
+                    match main_thread {
+                        Some((oldest, _)) if oldest <= created => {}
+                        _ => main_thread = Some((created, thread.ClientId.UniqueThread as usize as u32)),
+                    }
+                }
+
+                return main_thread.map(|(_, thread_id)| thread_id);
+            }
+
+            if spi.NextEntryOffset == 0 {
+                break;
+            }
+
+            ptr = (ptr as *const u8).add(spi.NextEntryOffset as usize)
+                as *const SYSTEM_PROCESS_INFORMATION;
+        }
+    }
+
+    None
+}
+
+pub fn get_wait_thread_id(pid: u32) -> Option<u32> {
     let nt_query_system_information = get_nt_query_system_information()?;
 
     let mut buffer = vec![0u8; 1 << 20];

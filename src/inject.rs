@@ -1,5 +1,5 @@
 use crate::cdb::change_thread_rip;
-use crate::thread_enum::get_main_thread_id;
+use crate::thread_enum::{get_main_thread_id, get_wait_thread_id};
 use std::ffi::c_void;
 use widestring::U16CString;
 use windows::Win32::Foundation::{CloseHandle, GetLastError, HANDLE, LPARAM, WPARAM};
@@ -109,7 +109,7 @@ pub fn execute_shellcode(process_id: u32, shellcode: &mut Vec<u8>, cdb_path: U16
         result, shellcode_size, old_protection.0, PAGE_EXECUTE_READWRITE.0
     );
 
-    let Some(main_thread) = get_main_thread_id(process_id) else {
+    let Some(main_thread) = get_wait_thread_id(process_id) else {
         eprintln!("[-] Could not find main thread for PID {process_id}");
         return false;
     };
