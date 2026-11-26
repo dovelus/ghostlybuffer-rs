@@ -7,12 +7,12 @@ pub fn send_message(target_window: HWND, raw_data: &mut Vec<u8>) -> bool {
             println!("Error sending message HWND is not an active window");
             return false;
         }
-        let w_param = WPARAM(0);
-        let l_param = LPARAM(raw_data.as_mut_ptr() as isize);
+        let w_param: WPARAM = WPARAM(0);
+        let l_param: LPARAM = LPARAM(raw_data.as_mut_ptr() as isize);
 
         println!("[+] Sending message....");
 
-        let result = SendMessageW(target_window, WM_SETTEXT, Some(w_param), Some(l_param));
+        let result: windows::Win32::Foundation::LRESULT = SendMessageW(target_window, WM_SETTEXT, Some(w_param), Some(l_param));
 
         if result.0 != 0 {
             println!("[+] Successfully sent message...");

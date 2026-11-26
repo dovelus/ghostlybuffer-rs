@@ -103,6 +103,7 @@ name = "ghostlybuffer-rs"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "libaes",
  "ntapi",
  "widestring",
  "windows",
@@ -120,6 +121,12 @@ name = "is_terminal_polyfill"
 version = "1.70.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695"
+
+[[package]]
+name = "libaes"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "82903360c009b816f5ab72a9b68158c27c301ee2c3f20655b55c5e589e7d3bb7"
 
 [[package]]
 name = "ntapi"

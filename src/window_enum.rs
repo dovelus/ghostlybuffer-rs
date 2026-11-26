@@ -22,19 +22,19 @@ pub struct GUIWindow {
 
 fn get_window_text(hwnd: HWND) -> Option<String> {
     // GetWindowTextLengthW returns the length without the null terminator
-    let len = unsafe { GetWindowTextLengthW(hwnd) };
+    let len: i32 = unsafe { GetWindowTextLengthW(hwnd) };
     if len == 0 {
         return None; // empty title or failure
     }
 
-    let mut buffer = vec![0u16; len as usize + 1]; // +1 for the null terminator
-    let copied = unsafe { GetWindowTextW(hwnd, &mut buffer) };
+    let mut buffer: Vec<u16> = vec![0u16; len as usize + 1]; // +1 for the null terminator
+    let copied: i32 = unsafe { GetWindowTextW(hwnd, &mut buffer) };
 
     (copied > 0).then(|| String::from_utf16_lossy(&buffer[..copied as usize]))
 }
 
 fn get_process_name_and_pid(hwnd: HWND) -> (String, u32) {
-    let mut pid = 0u32;
+    let mut pid: u32 = 0u32;
     unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
 
     if pid == 0 {
@@ -47,10 +47,10 @@ fn get_process_name_and_pid(hwnd: HWND) -> (String, u32) {
         return ("System/Protected Process".to_string(), pid);
     };
 
-    let mut buffer = [0u16; MAX_PATH as usize];
-    let mut size = buffer.len() as u32;
+    let mut buffer: [u16; 260] = [0u16; MAX_PATH as usize];
+    let mut size: u32 = buffer.len() as u32;
 
-    let result = unsafe {
+    let result: Result<(), windows::core::Error> = unsafe {
         QueryFullProcessImageNameW(
             process,
             PROCESS_NAME_WIN32, // equivalent to passing 0
@@ -69,10 +69,10 @@ fn get_process_name_and_pid(hwnd: HWND) -> (String, u32) {
     }
 
     // On success, size holds the number of characters written, excluding the null
-    let full_path = String::from_utf16_lossy(&buffer[..size as usize]);
+    let full_path: String = String::from_utf16_lossy(&buffer[..size as usize]);
 
     // Equivalent to find_last_of(L"\\/") + substr
-    let name = full_path
+    let name: String = full_path
         .rsplit(['\\', '/'])
         .next()
         .unwrap_or(&full_path)
@@ -82,14 +82,14 @@ fn get_process_name_and_pid(hwnd: HWND) -> (String, u32) {
 }
 
 fn inspect_and_modify_control(hwnd: HWND, top_level_parent: HWND, windows: &mut Vec<GUIWindow>) {
-    let mut class_name = [0u16; 256];
+    let mut class_name: [u16; 256] = [0u16; 256];
 
-    let len = unsafe { GetClassNameW(hwnd, &mut class_name) };
+    let len: i32 = unsafe { GetClassNameW(hwnd, &mut class_name) };
     if len == 0 {
         return; // fail
     }
 
-    let class_name = &class_name[..len as usize];
+    let class_name: &[u16] = &class_name[..len as usize];
 
     // Filter strictly for "Edit"
     if !class_name.iter().copied().eq("Edit".encode_utf16()) {
@@ -102,10 +102,10 @@ fn inspect_and_modify_control(hwnd: HWND, top_level_parent: HWND, windows: &mut 
         return;
     };
 
-    let parent_title =
+    let parent_title: String =
         get_window_text(top_level_parent).unwrap_or_else(|| "Untitled Window".to_string());
 
-    let control_text = get_window_text(hwnd).unwrap_or_default();
+    let control_text: String = get_window_text(hwnd).unwrap_or_default();
 
     windows.push(GUIWindow {
         process_name,
@@ -124,7 +124,7 @@ struct EnumCtx<'a> {
 #[allow(clippy::missing_safety_doc)]
 pub unsafe extern "system" fn enum_top_level_windows_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
     unsafe {
-        let windows = &mut *(lparam.0 as *mut Vec<GUIWindow>);
+        let windows: &mut Vec<GUIWindow> = &mut *(lparam.0 as *mut Vec<GUIWindow>);
         inspect_and_modify_control(hwnd, hwnd, windows);
         enumerate(hwnd, windows);
         BOOL(1)
@@ -133,7 +133,7 @@ pub unsafe extern "system" fn enum_top_level_windows_proc(hwnd: HWND, lparam: LP
 
 fn enumerate(parent: HWND, windows: &mut Vec<GUIWindow>) {
     unsafe {
-        let mut ctx = EnumCtx { parent, windows };
+        let mut ctx: EnumCtx<'_> = EnumCtx { parent, windows };
         let _ = EnumChildWindows(
             Some(parent),
             Some(enum_proc),
@@ -145,7 +145,7 @@ fn enumerate(parent: HWND, windows: &mut Vec<GUIWindow>) {
 unsafe extern "system" fn enum_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
     unsafe {
         // Recover the context instead of just the HWND
-        let ctx = &mut *(lparam.0 as *mut EnumCtx);
+        let ctx: &mut EnumCtx<'_> = &mut *(lparam.0 as *mut EnumCtx);
         inspect_and_modify_control(hwnd, ctx.parent, ctx.windows);
         BOOL(1)
     }

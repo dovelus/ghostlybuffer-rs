@@ -14,8 +14,8 @@ pub fn change_thread_rip(
     new_rip: usize,
     timeout: u32,
 ) -> bool {
-    let body = format!("~~[{:x}]s; r rip=0x{:X}; qd", main_thread_id, new_rip);
-    let cmd_line = format!(
+    let body: String = format!("~~[{:x}]s; r rip=0x{:X}; qd", main_thread_id, new_rip);
+    let cmd_line: String = format!(
         "\"{}\" -p {} -c \"{}\"",
         cdb_path.display(),
         process_id,
@@ -23,7 +23,7 @@ pub fn change_thread_rip(
     );
     println!("[+] CMD LINE: {}", cmd_line);
 
-    let startup_info = STARTUPINFOW {
+    let startup_info: STARTUPINFOW = STARTUPINFOW {
         cb: size_of::<STARTUPINFOW>() as u32,
         lpReserved: Default::default(),
         lpDesktop: Default::default(),
@@ -43,12 +43,12 @@ pub fn change_thread_rip(
         hStdOutput: Default::default(),
         hStdError: Default::default(),
     };
-    let mut process_info = PROCESS_INFORMATION::default();
+    let mut process_info: PROCESS_INFORMATION = PROCESS_INFORMATION::default();
 
-    let cmd_line_buff = HSTRING::from(cmd_line);
+    let cmd_line_buff: HSTRING = HSTRING::from(cmd_line);
 
     unsafe {
-        let result = CreateProcessW(
+        let result: Result<(), windows::core::Error> = CreateProcessW(
             None,
             Some(PWSTR(cmd_line_buff.as_ptr() as *mut u16)),
             None,
@@ -63,7 +63,7 @@ pub fn change_thread_rip(
         if result.is_err() {
             return false;
         }
-        let wait_result = WaitForSingleObject(process_info.hProcess, timeout);
+        let wait_result: windows::Win32::Foundation::WAIT_EVENT = WaitForSingleObject(process_info.hProcess, timeout);
         if wait_result == WAIT_TIMEOUT {
             println!("[!] cdb.exe timeout reached");
             TerminateProcess(process_info.hProcess, 1)

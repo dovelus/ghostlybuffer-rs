@@ -7,13 +7,15 @@ edition = "2024"
 ntapi = "0.4"
 windows = {
     version = "0.62.2",
-    features = ["Win32", "Win32_UI", "Win32_UI_WindowsAndMessaging", "Win32_System", "Win32_System_Threading", "Win32_System_Memory", "Win32_System_SystemInformation", "Win32_System_Diagnostics_Debug", "Win32_Foundation", "Win32_System_Diagnostics_ToolHelp", "Wdk_System_SystemServices", "Wdk_System_SystemInformation", "Win32_Security", "Win32_System_Environment"]
+    features = ["Win32", "Win32_UI", "Win32_UI_WindowsAndMessaging", "Win32_System", "Win32_System_Threading", "Win32_System_Memory", "Win32_System_SystemInformation", "Win32_System_Diagnostics_Debug", "Win32_Foundation", "Win32_System_Diagnostics_ToolHelp", "Wdk_System_SystemServices", "Wdk_System_SystemInformation", "Win32_Security", "Win32_System_Environment", "Win32_System_LibraryLoader"]
 }
 widestring = "1.2.1"
 clap = {
     version = "4.6.7",
     features = [
-        "derive"
+        "derive",
+        "help"
     ]
 }
 windows-sys = { version = "0.61.2", features = ["Win32_System_Threading", "Win32_System_LibraryLoader"] }
+libaes = "0.7.0"
