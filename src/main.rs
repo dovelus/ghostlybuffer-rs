@@ -239,8 +239,15 @@ fn run(
 
         // Kinda wonky but i was tired and wanted to test
         File::open(shellcode.unwrap())?.read_to_end(shellcode_buff.as_mut())?;
+        let mut input = String::new();
 
-        dump_hex_data(&mut shellcode_buff.as_slice());
+        println!("Print hex of the shellcode ? [Y/N]");
+        std::io::stdin().read_line(&mut input).unwrap();
+        if input.trim() == "Y" || input.trim() == "y" {
+            dump_hex_data(&mut shellcode_buff.as_slice());
+        } else {
+            println!("Skipping print of the shellcode")
+        }
 
         send_message(HWND(window.hwnd as *mut c_void), &mut shellcode_buff);
 
@@ -253,7 +260,15 @@ fn run(
         println!("[DEBUG] Using embedded shellcode");
         let mut shellcode_buff: Vec<u8> = shellcode_decrypt(&AES_CIPHERTEXT, &AES_KEY, &AES_IV);
 
-        dump_hex_data(&mut shellcode_buff.as_slice());
+        let mut input = String::new();
+
+        println!("Print hex of the shellcode ? [Y/N]");
+        std::io::stdin().read_line(&mut input).unwrap();
+        if input.trim() == "Y" || input.trim() == "y" {
+            dump_hex_data(&mut shellcode_buff.as_slice());
+        } else {
+            println!("Skipping print of the shellcode")
+        }
 
         send_message(HWND(window.hwnd as *mut c_void), &mut shellcode_buff);
 
@@ -298,7 +313,15 @@ fn spawn(
 
         File::open(shellcode.unwrap())?.read_to_end(shellcode_buff.as_mut())?;
 
-        dump_hex_data(&mut shellcode_buff.as_slice());
+        let mut input = String::new();
+
+        println!("Print hex of the shellcode ? [Y/N]");
+        std::io::stdin().read_line(&mut input).unwrap();
+        if input.trim() == "Y" || input.trim() == "y" {
+            dump_hex_data(&mut shellcode_buff.as_slice());
+        } else {
+            println!("Skipping print of the shellcode")
+        }
 
         send_message(
             HWND(window.hwnd as *mut c_void),
@@ -314,7 +337,15 @@ fn spawn(
         println!("[DEBUG] Using embedded shellcode");
         let mut shellcode_buff: Vec<u8> = shellcode_decrypt(&AES_CIPHERTEXT, &AES_KEY, &AES_IV);
 
-        dump_hex_data(&mut shellcode_buff.as_slice());
+        let mut input = String::new();
+
+        println!("Print hex of the shellcode ? [Y/N]");
+        std::io::stdin().read_line(&mut input).unwrap();
+        if input.trim() == "Y" || input.trim() == "y" {
+            dump_hex_data(&mut shellcode_buff.as_slice());
+        } else {
+            println!("Skipping print of the shellcode")
+        }
 
         send_message(
             HWND(window.hwnd as *mut c_void),
