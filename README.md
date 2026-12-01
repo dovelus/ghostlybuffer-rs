@@ -4,7 +4,7 @@ A tuned and modified implementation of the process injection PhantomBuffer techn
 This is my first try to make a full loader in rust, the code is bit messy, but it works....
 
 > [!NOTE]
-> This technique was tested against 3 EDRs and none of the responded correctly
+> This technique was tested against 3 EDRs and none of the responded correctly as of 12/1/2026
 
 ## Changes from the original PhantomBuffer
 - Embedded encrypted payload option [embed_shellcode.rs](https://github.com/dovelus/ghostlybuffer-rs/blob/master/src/embed_shellcode.rs)
