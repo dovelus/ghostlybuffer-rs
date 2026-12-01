@@ -44,6 +44,7 @@ cargo build --release --no-default-features
 ## Showroom
 
 ### Sliver staged (NO EDR only Defender)
+![](./assets/SliverSendMessage_Staged_pt1.png)
 ![](./assets/SliverSendMessage_Staged.png)
 
 ## Acknowledgements
