@@ -50,6 +50,7 @@ pub fn start_hidden_process(command_string: &str) -> Result<u32, Box<dyn Error>>
 
         let new_env: Vec<u16> = append_to_env(current_env.0, "__COMPAT_LAYER", "RunAsInvoker");
         FreeEnvironmentStringsW(current_env).expect("Failed to Free Environment String");
+
         println!("COMMAND: {}", command_string);
 
         let startup_info: STARTUPINFOW = STARTUPINFOW {
@@ -97,11 +98,10 @@ pub fn start_hidden_process(command_string: &str) -> Result<u32, Box<dyn Error>>
             println!("Failed to create hidden process {:?}", GetLastError());
             return Err("Failed to create hidden process".into());
         }
-
         println!("Successfully create process");
         CloseHandle(process_info.hProcess).expect("Failed to close handle to process");
         CloseHandle(process_info.hThread).expect("Failed to close handle to thread");
-        Sleep(10000);
+        Sleep(1000);
         Ok(process_info.dwProcessId)
     }
 }

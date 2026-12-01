@@ -21,6 +21,7 @@ pub fn change_thread_rip(
         process_id,
         body
     );
+    
     println!("[+] CMD LINE: {}", cmd_line);
 
     let startup_info: STARTUPINFOW = STARTUPINFOW {
@@ -76,7 +77,7 @@ pub fn change_thread_rip(
 
         CloseHandle(process_info.hProcess).expect("CloseHandle failed!");
         CloseHandle(process_info.hThread).expect("CloseHandle failed!");
-
+        
         println!("[+] cdb.exe exit code: {}", exit_code);
 
         wait_result == WAIT_OBJECT_0

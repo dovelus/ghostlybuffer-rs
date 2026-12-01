@@ -35,8 +35,7 @@ pub fn send_message(target_window: HWND, raw_data: &mut Vec<u8>) -> bool {
         );
 
         println!(
-            "[+] limit={} chars, sending {} bytes...",
-            limit,
+            "[!] sending {} bytes...",
             raw_data.len() - 2
         );
 

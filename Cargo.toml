@@ -3,6 +3,9 @@ name = "ghostlybuffer-rs"
 version = "0.1.0"
 edition = "2024"
 
+[build-dependencies]
+shelly = { path = "shelly" }
+
 [features]
 default = ["interactive"]
 interactive = []
