@@ -63,7 +63,8 @@ pub fn change_thread_rip(
         if result.is_err() {
             return false;
         }
-        let wait_result: windows::Win32::Foundation::WAIT_EVENT = WaitForSingleObject(process_info.hProcess, timeout);
+        let wait_result: windows::Win32::Foundation::WAIT_EVENT =
+            WaitForSingleObject(process_info.hProcess, timeout);
         if wait_result == WAIT_TIMEOUT {
             println!("[!] cdb.exe timeout reached");
             TerminateProcess(process_info.hProcess, 1)

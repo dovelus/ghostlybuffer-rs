@@ -15,34 +15,17 @@ use windows::{
     },
     core::PWSTR,
 };
+use windows_sys::Win32::System::Threading::Sleep;
 
 fn to_wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }
-
-unsafe fn dump_env_block(mut p: *const u16) {
-    loop {
-        let mut len: usize = 0;
-        while unsafe {*p.add(len)} != 0 {
-            len += 1;
-        }
-        if len == 0 {
-            break;
-        }
-        eprintln!(
-            "{}",
-            unsafe {String::from_utf16_lossy(std::slice::from_raw_parts(p, len))}
-        );
-        p = unsafe {p.add(len + 1)};
-    }
-}
-
 unsafe fn append_to_env(block: *const u16, name: &str, value: &str) -> Vec<u16> {
     // Find where the block ends (the empty string before the final null)
     let mut end: usize = 0;
     loop {
         let start: usize = end;
-        while unsafe {*block.add(end)} != 0 {
+        while unsafe { *block.add(end) } != 0 {
             end += 1;
         }
         if end == start {
@@ -67,7 +50,6 @@ pub fn start_hidden_process(command_string: &str) -> Result<u32, Box<dyn Error>>
 
         let new_env: Vec<u16> = append_to_env(current_env.0, "__COMPAT_LAYER", "RunAsInvoker");
         FreeEnvironmentStringsW(current_env).expect("Failed to Free Environment String");
-        dump_env_block(new_env.as_ptr());
         println!("COMMAND: {}", command_string);
 
         let startup_info: STARTUPINFOW = STARTUPINFOW {
@@ -119,6 +101,7 @@ pub fn start_hidden_process(command_string: &str) -> Result<u32, Box<dyn Error>>
         println!("Successfully create process");
         CloseHandle(process_info.hProcess).expect("Failed to close handle to process");
         CloseHandle(process_info.hThread).expect("Failed to close handle to thread");
+        Sleep(10000);
         Ok(process_info.dwProcessId)
     }
 }

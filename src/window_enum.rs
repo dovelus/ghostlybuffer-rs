@@ -1,16 +1,15 @@
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, MAX_PATH};
 use windows::Win32::System::Threading::{
-    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-    QueryFullProcessImageNameW,
+    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, GetClassNameW, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId,
 };
 
-use crate::thread_enum::{get_main_thread_id, get_wait_thread_id};
+use crate::thread_enum::get_main_thread_id;
 use windows::core::{BOOL, PWSTR};
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct GUIWindow {
     pub process_name: String,
     pub window_title: String,
@@ -97,7 +96,7 @@ fn inspect_and_modify_control(hwnd: HWND, top_level_parent: HWND, windows: &mut 
     }
 
     let (process_name, pid) = get_process_name_and_pid(top_level_parent);
-    let Some(main_thread) = get_wait_thread_id(pid) else {
+    let Some(main_thread) = get_main_thread_id(pid) else {
         eprintln!("[-] Could not find main thread for PID {pid}");
         return;
     };
