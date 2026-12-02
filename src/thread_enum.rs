@@ -21,6 +21,7 @@ type NtQuerySystemInformationType = extern "system" fn(
     return_length: *mut u32,
 ) -> i32;
 
+// The one and only NtQuerySystemInformation
 fn get_nt_query_system_information() -> Option<NtQuerySystemInformationType> {
     static NT_QUERY_SYSTEM_INFORMATION: OnceLock<Option<NtQuerySystemInformationType>> =
         OnceLock::new();
@@ -42,6 +43,8 @@ fn get_nt_query_system_information() -> Option<NtQuerySystemInformationType> {
     })
 }
 
+
+// Gets the main thread by looking who was create first
 pub fn get_main_thread_id(pid: u32) -> Option<u32> {
     let nt_query_system_information: extern "system" fn(u32, *mut c_void, u32, *mut u32) -> i32 =
         get_nt_query_system_information()?;
@@ -115,6 +118,9 @@ pub fn get_main_thread_id(pid: u32) -> Option<u32> {
     None
 }
 
+
+// Unused function it's a copy of the function used by PhantomBuffer to find a thread in
+// Waiting && WrQueue, this was use initially but I found out that using the main thread works better in this case
 pub fn get_wait_thread_id(pid: u32) -> Option<u32> {
     let nt_query_system_information = get_nt_query_system_information()?;
 

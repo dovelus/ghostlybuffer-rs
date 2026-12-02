@@ -19,6 +19,8 @@ pub struct GUIWindow {
     pub hwnd: usize,
 }
 
+
+// Gets window text
 fn get_window_text(hwnd: HWND) -> Option<String> {
     // GetWindowTextLengthW returns the length without the null terminator
     let len: i32 = unsafe { GetWindowTextLengthW(hwnd) };
@@ -32,6 +34,7 @@ fn get_window_text(hwnd: HWND) -> Option<String> {
     (copied > 0).then(|| String::from_utf16_lossy(&buffer[..copied as usize]))
 }
 
+// Gets from a HWND it's image name and PID
 fn get_process_name_and_pid(hwnd: HWND) -> (String, u32) {
     let mut pid: u32 = 0u32;
     unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
@@ -80,6 +83,8 @@ fn get_process_name_and_pid(hwnd: HWND) -> (String, u32) {
     (name, pid)
 }
 
+
+// Find all the Windows with Edit Controll
 fn inspect_and_modify_control(hwnd: HWND, top_level_parent: HWND, windows: &mut Vec<GUIWindow>) {
     let mut class_name: [u16; 256] = [0u16; 256];
 
@@ -130,6 +135,8 @@ pub unsafe extern "system" fn enum_top_level_windows_proc(hwnd: HWND, lparam: LP
     }
 }
 
+
+// Recursive search for Windows with Edit Control
 fn enumerate(parent: HWND, windows: &mut Vec<GUIWindow>) {
     unsafe {
         let mut ctx: EnumCtx<'_> = EnumCtx { parent, windows };

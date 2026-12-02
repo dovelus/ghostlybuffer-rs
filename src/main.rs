@@ -141,6 +141,8 @@ impl From<Target> for TargetSel {
     }
 }
 
+
+// Debug print function Hex Dumps a Given buffer
 fn dump_hex_data(buffer: &mut &[u8]) {
     println!();
     for chunk in buffer.chunks(16) {
@@ -154,7 +156,6 @@ fn dump_hex_data(buffer: &mut &[u8]) {
 
         print!(" ");
 
-        // ASCII column: printable bytes as-is, everything else as '.'
         for &b in chunk {
             let c = if (0x20..=0x7E).contains(&b) {
                 b as char
@@ -206,6 +207,7 @@ fn list_targets() {
     }
 }
 
+// Helper function to prevent premature execution before window initialization
 fn wait_for_window(pid: u32) -> Result<GUIWindow, Box<dyn Error>> {
     let mut windows_list: Vec<GUIWindow> = unsafe { get_targets() };
 
@@ -220,6 +222,10 @@ fn wait_for_window(pid: u32) -> Result<GUIWindow, Box<dyn Error>> {
     Err(format!("no window of PID {pid} showed up").into())
 }
 
+// Payload Deliver function
+// 1. Uses SendMessage to allocate data on the target process Heap
+// 2. Uses a debugger to redirect a thread to the start of the payload
+//    This uses cdb.exe by default but other debugger work
 fn deliver(
     window: &GUIWindow,
     cdb: U16CString,
@@ -244,6 +250,8 @@ fn deliver(
     Ok(())
 }
 
+// Run command
+// Targets and already running window, before use run `list`
 #[cfg(feature = "interactive")]
 fn run(
     target: TargetSel,
@@ -291,6 +299,8 @@ fn run(
     }
 }
 
+// Spawn command
+// Spawn a hidden window and infers the data directly
 #[cfg(feature = "interactive")]
 fn spawn(
     command: String,
@@ -330,7 +340,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     //let windows = unsafe { get_targets() };
 
     match cli.command {
-        Command::List => list_targets(),
+        Command::List => list_targets(), // Lists all the windows with Edit Control class
         Command::Run(args) => run(
             args.target.into(),
             args.shellcode.as_deref(),

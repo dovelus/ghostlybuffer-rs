@@ -20,6 +20,9 @@ use windows_sys::Win32::System::Threading::Sleep;
 fn to_wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }
+
+// Append to Environment string
+// Made this function to prevents formatting errors
 unsafe fn append_to_env(block: *const u16, name: &str, value: &str) -> Vec<u16> {
     // Find where the block ends (the empty string before the final null)
     let mut end: usize = 0;
@@ -41,6 +44,8 @@ unsafe fn append_to_env(block: *const u16, name: &str, value: &str) -> Vec<u16> 
     env.push(0); // terminates the block
     env
 }
+
+// Starts a given process as a hidden window
 pub fn start_hidden_process(command_string: &str) -> Result<u32, Box<dyn Error>> {
     unsafe {
         let current_env: PWSTR = GetEnvironmentStringsW();

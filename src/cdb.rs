@@ -7,6 +7,8 @@ use windows::Win32::System::Threading::{
 use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
 use windows::core::{HSTRING, PWSTR};
 
+
+// Uses cdb.exe to change RIP registry of a give PID and TID
 pub fn change_thread_rip(
     cdb_path: U16CString,
     process_id: u32,
