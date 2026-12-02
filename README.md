@@ -2,6 +2,7 @@
 A tuned and modified implementation of the process injection PhantomBuffer technique shown by [Zero Salarium](https://www.zerosalarium.com/) by using the `SendMessage` WinAPI
 
 This is my first try to make a full loader in rust, the code is bit messy, but it works....
+Feedback is greatly appreciated
 
 > [!NOTE]
 > This technique was tested against 3 EDRs and none of the responded correctly as of 12/1/2026
@@ -20,7 +21,7 @@ For better portability always build with `RUSTFLAGS="-C target-feature=+crt-stat
 rustflags = ["-C", "target-feature=+crt-static"]
 ```
 ## Payload Embedding
-In the `build.rs` you can find a variable named `DEFAULT_PAYLOAD` that is used by `shelly` (Thanks MalDev Accademy) to encrypt the payload and write the `src/embed_shellcode.rs` that as you may have guessed hold the payload embedded in the executable.
+In the `build.rs` you can find a variable named `DEFAULT_PAYLOAD` that is used by `shelly` (Thanks MalDev Accademy) to encrypt the payload and write the `src/embed_shellcode.rs` that as you may have guessed holds the payload embedded in the executable.
 
 The payload is under `payloads` the one used by default is a shellcode built with [Stardust](https://github.com/Cracked5pider/Stardust) you can find its source code in `payloads/main.cc` then encoded with with `msfvenom` with the command:
 ```bash
